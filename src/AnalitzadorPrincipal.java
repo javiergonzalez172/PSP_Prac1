@@ -1,20 +1,27 @@
 import java.io.*;
 import java.nio.file.Paths;
-import java.util.Scanner;
 
 public class AnalitzadorPrincipal {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-
-        System.out.print("Escriu el nom del fitxer log: ");
-        String arxiu = scanner.nextLine();
-        scanner.close();
-
         try {
-            String java = Paths.get(System.getProperty("java.home"),"bin","java").toString();
+            BufferedReader stdinReader = new BufferedReader(new InputStreamReader(System.in));
+            StringBuilder inputBuilder = new StringBuilder();
+            String rawLine;
+            while ((rawLine = stdinReader.readLine()) != null) {
+                if (inputBuilder.length() > 0) {
+                    inputBuilder.append("\n");
+                }
+                inputBuilder.append(rawLine);
+            }
+
+            // Convert literal "\n" sequences (if sent as an escaped single line) and split into lines
+            String fullLogString = inputBuilder.toString().replace("\\n", "\n");
+            String[] lines = fullLogString.isEmpty() ? new String[0] : fullLogString.split("\\R", -1);
+
+            String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
             String classpath = System.getProperty("java.class.path");
-            ProcessBuilder pb1 = new ProcessBuilder( java, "-cp", classpath, "FiltreLog", "ERROR");
-            ProcessBuilder pb2 = new ProcessBuilder( java, "-cp", classpath, "FiltreLog", "WARNING");
+            ProcessBuilder pb1 = new ProcessBuilder(java, "-cp", classpath, "FiltreLog", "ERROR");
+            ProcessBuilder pb2 = new ProcessBuilder(java, "-cp", classpath, "FiltreLog", "WARNING");
             pb1.redirectError(new File("errors_filtre.log"));
             pb2.redirectError(new File("errors_filtre.log"));
             Process p1 = pb1.start();
@@ -25,14 +32,12 @@ public class AnalitzadorPrincipal {
             BufferedWriter writerWarn = new BufferedWriter(new OutputStreamWriter(p2.getOutputStream()));
             BufferedReader readerWarn = new BufferedReader(new InputStreamReader(p2.getInputStream()));
 
-            BufferedReader brSortida = new BufferedReader(new FileReader(arxiu));
-
-            String currentLine;
             String outputLine;
             String finalCount1 = "ERR";
             String finalCount2 = "ERR";
+
             try {
-                while ((currentLine = brSortida.readLine()) != null) {
+                for (String currentLine : lines) {
                     writerErr.write(currentLine);
                     writerErr.newLine();
                     writerErr.flush();
@@ -51,56 +56,51 @@ public class AnalitzadorPrincipal {
                         break; // El hijo terminó inesperadamente
                     }
 
-                    System.out.println(outputLine); //Activar si se quiere ver la lectura del log mientras se analiza
+                    System.out.println(outputLine);
                 }
 
-                System.out.println(); //Separador
+                System.out.println(); // Separador
+
                 // Si termina el proceso hijo sin errores, enviamos el comando de salida
                 if (p1.isAlive()) {
                     writerErr.write("COMMAND_EXITPROC");
                     writerErr.newLine();
                     writerErr.flush();
-                    currentLine = readerErr.readLine();
-                    if (currentLine != null) {
-                        System.out.println(currentLine);
-                        finalCount1 = "" + currentLine.charAt(currentLine.length() - 1);
+                    String res1 = readerErr.readLine();
+                    if (res1 != null) {
+                        System.out.println(res1);
+                        finalCount1 = res1.substring(res1.lastIndexOf(":") + 1).trim();
                     }
                 }
                 if (p2.isAlive()) {
                     writerWarn.write("COMMAND_EXITPROC");
                     writerWarn.newLine();
                     writerWarn.flush();
-                    currentLine = readerWarn.readLine();
-                    if (currentLine != null) {
-                        System.out.println(currentLine);
-                        finalCount2 = "" + currentLine.charAt(currentLine.length() - 1);
+                    String res2 = readerWarn.readLine();
+                    if (res2 != null) {
+                        System.out.println(res2);
+                        finalCount2 = res2.substring(res2.lastIndexOf(":") + 1).trim();
                     }
                 }
             } catch (IOException e) {
-                //Si el hijo se cierra por una línea en blanco, lo muestra por consola
+                // Si el hijo se cierra por una línea en blanco, lo muestra por consola
                 System.out.println("Avís Filtrelog: Un procés fill s'ha tancat de manera abrupta");
                 if (p1.isAlive()) p1.destroyForcibly();
                 if (p2.isAlive()) p2.destroyForcibly();
             }
 
-            int exitCode1 = 1;
-            int exitCode2 = 1;
-            if (p1.isAlive() && p2.isAlive()){
-                exitCode1 = p1.waitFor();
-                System.out.println("EXIT_CODE (ErrorLog) = " + exitCode1);
-                exitCode2 = p2.waitFor();
-                System.out.println("EXIT_CODE (WarnLog) = " + exitCode2);
-            }
+            int exitCode1 = p1.waitFor();
+            System.out.println("EXIT_CODE (ErrorLog) = " + exitCode1);
+            int exitCode2 = p2.waitFor();
+            System.out.println("EXIT_CODE (WarnLog) = " + exitCode2);
 
-            //Finalmente, se imprime el resultado final
+            // Finalmente, se imprime el resultado final
             System.out.println("\nRESULTAT: ERRORS=" + finalCount1 + " | WARNINGS=" + finalCount2 + " | EXIT_CODE=" + (exitCode1 + exitCode2));
 
-            // Si el hijo se cierra por un error, el writer también se cierra con él, así que no hace falta cerrar otra vez
             if (p1.isAlive()) writerErr.close();
             if (p2.isAlive()) writerWarn.close();
             readerErr.close();
             readerWarn.close();
-            brSortida.close();
         } catch (IOException e) {
             System.out.println("Error IOException: " + e.getMessage());
         } catch (InterruptedException e) {
