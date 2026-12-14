@@ -9,34 +9,41 @@ public class FiltreLog {
 
         int errorCount = 0;
         int warnCount = 0;
+        boolean hasInput = false;
+
         try (BufferedReader br = new BufferedReader(new InputStreamReader(System.in))) {
             String input;
             while ((input = br.readLine()) != null) {
-                if (input.isBlank()){
+                hasInput = true;
+                if (input.isBlank()) {
                     System.err.println("[ERROR] Text buit");
                     System.exit(1);
                 }
-                if (input.equals("COMMAND_EXITPROC")){
+                if (input.equals("COMMAND_EXITPROC")) {
                     break;
                 }
-                System.out.println(input);
-                if (input.contains("ERROR") && Arrays.asList(wordsearch).contains("ERROR")){
+                if (input.contains("ERROR") && Arrays.asList(wordsearch).contains("ERROR")) {
                     errorCount++;
                 }
-                if (input.contains("WARNING") && Arrays.asList(wordsearch).contains("WARNING")){
+                if (input.contains("WARNING") && Arrays.asList(wordsearch).contains("WARNING")) {
                     warnCount++;
                 }
             }
 
+            if (!hasInput) {
+                System.err.println("[ERROR] No s'ha rebut cap entrada");
+                System.exit(1);
+            }
         } catch (IOException e) {
             System.err.println("[ERROR] Error de lectura/escritura en el procés fill: " + e.getMessage());
+            System.exit(1);
         } finally {
-            String result = "RESULTATS:";
-            if (Arrays.asList(wordsearch).contains("ERROR")){
-                result += " | ERRORS: " + errorCount;
+            String result = "";
+            if (Arrays.asList(wordsearch).contains("ERROR")) {
+                result += errorCount;
             }
-            if (Arrays.asList(wordsearch).contains("WARNING")){
-                result += " | WARNINGS: " + warnCount;
+            if (Arrays.asList(wordsearch).contains("WARNING")) {
+                result += warnCount;
             }
             System.out.println(result);
             System.exit(0);

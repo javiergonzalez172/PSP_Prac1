@@ -5,7 +5,14 @@ import java.nio.file.Paths;
 public class AnalitzadorPrincipal {
     public static void main(String[] args) {
         try {
-            String logInput = new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
+            //String logInput = new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
+            String logInput = "2026-09-30 INFO Inici" +
+                    "\n2026-09-30 ERROR Fallada 1" +
+                    "\n2026-09-30 WARNING Advertencia 1" +
+                    "\n2026-09-30 ERROR Fallada 3" +
+                    "\n2026-09-30 ERROR Fallada 3" +
+                    "\n2026-09-30 WARNING Advertencia 2" +
+                    "\n2026-09-30 WARNING Advertencia 3";
 
             String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
             String classpath = System.getProperty("java.class.path");
@@ -21,11 +28,9 @@ public class AnalitzadorPrincipal {
             BufferedWriter writerWarn = new BufferedWriter(new OutputStreamWriter(p2.getOutputStream()));
             BufferedReader readerWarn = new BufferedReader(new InputStreamReader(p2.getInputStream()));
 
-            // Wrap the single string in a StringReader so the line-by-line loop works identically
             BufferedReader brSortida = new BufferedReader(new StringReader(logInput));
 
             String currentLine;
-            String outputLine;
             String finalCount1 = "ERR";
             String finalCount2 = "ERR";
             try {
@@ -34,25 +39,12 @@ public class AnalitzadorPrincipal {
                     writerErr.newLine();
                     writerErr.flush();
 
-                    outputLine = readerErr.readLine();
-                    if (outputLine == null) {
-                        break; // El hijo terminó inesperadamente
-                    }
-
                     writerWarn.write(currentLine);
                     writerWarn.newLine();
                     writerWarn.flush();
-
-                    outputLine = readerWarn.readLine();
-                    if (outputLine == null) {
-                        break; // El hijo terminó inesperadamente
-                    }
-
-                    System.out.println(outputLine); // Activar si se quiere ver la lectura del log mientras se analiza
                 }
 
-                System.out.println(); // Separador
-                // Si termina el proceso hijo sin errores, enviamos el comando de salida
+                // Si termina el proceso hijo sin errores, enviamos el comando de salida para recibir el resultado
                 if (p1.isAlive()) {
                     writerErr.write("COMMAND_EXITPROC");
                     writerErr.newLine();
@@ -60,7 +52,7 @@ public class AnalitzadorPrincipal {
                     currentLine = readerErr.readLine();
                     if (currentLine != null) {
                         System.out.println(currentLine);
-                        finalCount1 = currentLine.substring(currentLine.lastIndexOf(": ") + 2);
+                        finalCount1 = currentLine;
                     }
                 }
                 if (p2.isAlive()) {
@@ -70,7 +62,7 @@ public class AnalitzadorPrincipal {
                     currentLine = readerWarn.readLine();
                     if (currentLine != null) {
                         System.out.println(currentLine);
-                        finalCount2 = currentLine.substring(currentLine.lastIndexOf(": ") + 2);
+                        finalCount2 = currentLine;
                     }
                 }
             } catch (IOException e) {
@@ -90,13 +82,17 @@ public class AnalitzadorPrincipal {
             }
 
             // Finalmente, se imprime el resultado final
-            System.out.println("\nRESULTAT: ERRORS=" + finalCount1 + " | WARNINGS=" + finalCount2 + " | EXIT_CODE=" + (exitCode1 + exitCode2));
+            System.out.println("RESULTAT: ERRORS=" + finalCount1 + " | WARNINGS=" + finalCount2 + " | EXIT_CODE=" + (exitCode1 + exitCode2));
 
             if (p1.isAlive()) writerErr.close();
             if (p2.isAlive()) writerWarn.close();
             readerErr.close();
             readerWarn.close();
             brSortida.close();
+
+            if (exitCode1 + exitCode2 > 0){
+                System.exit(1);
+            }
         } catch (IOException e) {
             System.out.println("Error IOException: " + e.getMessage());
         } catch (InterruptedException e) {
