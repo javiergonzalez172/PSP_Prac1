@@ -66,23 +66,21 @@ public class AnalitzadorPrincipal {
                     }
                 }
             } catch (IOException e) {
-                // Si el hijo se cierra por una línea en blanco, lo muestra por consola
+                // Si el hijo se cierra por un error, lo muestra por consola
                 System.out.println("Avís Filtrelog: Un procés fill s'ha tancat de manera abrupta");
                 if (p1.isAlive()) p1.destroyForcibly();
                 if (p2.isAlive()) p2.destroyForcibly();
             }
 
-            int exitCode1 = 1;
-            int exitCode2 = 1;
-            int finalExitCode = 1;
-            if (p1.isAlive() && p2.isAlive()) {
-                exitCode1 = p1.waitFor();
-                System.out.println("EXIT_CODE (ErrorLog) = " + exitCode1);
-                exitCode2 = p2.waitFor();
-                System.out.println("EXIT_CODE (WarnLog) = " + exitCode2);
-            }
-            if (exitCode1 + exitCode2 == 0){
-                finalExitCode = 0;
+            int exitCode1;
+            int exitCode2;
+            int finalExitCode = 0;
+            exitCode1 = p1.waitFor();
+            System.out.println("EXIT_CODE (ErrorLog) = " + exitCode1);
+            exitCode2 = p2.waitFor();
+            System.out.println("EXIT_CODE (WarnLog) = " + exitCode2);
+            if (exitCode1 + exitCode2 > 0){
+                finalExitCode = 1;
             }
 
             // Finalmente, se imprime el resultado final

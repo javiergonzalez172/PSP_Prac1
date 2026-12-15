@@ -88,7 +88,7 @@ public class AvaluadorPracticaTest {
         assertFalse(ultimaLinia.isEmpty(), "No s'ha trobat la línia que comença per 'RESULTAT:'.");
         assertTrue(ultimaLinia.contains("ERRORS=3"), "El comptatge d'ERRORS no és correcte.");
         assertTrue(ultimaLinia.contains("WARNINGS=3"), "El comptatge de WARNINGS no és correcte.");
-        assertTrue(ultimaLinia.contains("EXIT_CODE=0"), "El codi de sortida final no és EXIT_CODE=0.");
+        assertTrue(ultimaLinia.contains("EXIT_CODE=0"), "El codi de sortida final no és EXIT_CODE=0." + ultimaLinia);
 
         notaBase += 2.0;
     }
