@@ -51,7 +51,7 @@ public class AnalitzadorPrincipal {
                     writerErr.flush();
                     currentLine = readerErr.readLine();
                     if (currentLine != null) {
-                        System.out.println(currentLine);
+                        System.out.println(currentLine + " ERRORS TROBATS");
                         finalCount1 = currentLine;
                     }
                 }
@@ -61,7 +61,7 @@ public class AnalitzadorPrincipal {
                     writerWarn.flush();
                     currentLine = readerWarn.readLine();
                     if (currentLine != null) {
-                        System.out.println(currentLine);
+                        System.out.println(currentLine + " WARNINGS TROBATS");
                         finalCount2 = currentLine;
                     }
                 }
@@ -74,15 +74,19 @@ public class AnalitzadorPrincipal {
 
             int exitCode1 = 1;
             int exitCode2 = 1;
+            int finalExitCode = 1;
             if (p1.isAlive() && p2.isAlive()) {
                 exitCode1 = p1.waitFor();
                 System.out.println("EXIT_CODE (ErrorLog) = " + exitCode1);
                 exitCode2 = p2.waitFor();
                 System.out.println("EXIT_CODE (WarnLog) = " + exitCode2);
             }
+            if (exitCode1 + exitCode2 == 0){
+                finalExitCode = 0;
+            }
 
             // Finalmente, se imprime el resultado final
-            System.out.println("RESULTAT: ERRORS=" + finalCount1 + " | WARNINGS=" + finalCount2 + " | EXIT_CODE=" + (exitCode1 + exitCode2));
+            System.out.println("RESULTAT: ERRORS=" + finalCount1 + " | WARNINGS=" + finalCount2 + " | EXIT_CODE=" + finalExitCode);
 
             if (p1.isAlive()) writerErr.close();
             if (p2.isAlive()) writerWarn.close();
